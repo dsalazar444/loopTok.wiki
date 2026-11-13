@@ -8,6 +8,7 @@ El frontend de LoopTok utiliza las siguientes tecnologías:
 - **TypeScript:** lenguaje basado en JavaScript que incorpora tipado estático.
 - **Vite:** herramienta para el desarrollo y la compilación del frontend.
 - **React Router:** biblioteca para gestionar la navegación entre páginas sin recargar completamente la aplicación.
+- **CSS Modules:** mecanismo para definir estilos encapsulados por componente, evitando conflictos entre nombres de clases.
 
 La aplicación utiliza **Client-Side Rendering (CSR)**, por lo que React se ejecuta en el navegador del usuario. Vite permite generar los archivos estáticos de producción (HTML, CSS y JavaScript), que pueden distribuirse mediante una CDN.
 
@@ -35,21 +36,36 @@ frontend/
 │   │   ├── images/
 │   │   └── icons/
 │   │
+│   ├── styles/
+│   │   ├── global.css
+│   │   └── variables.css
+│   │
 │   ├── features/
 │   │   ├── auth/
 │   │   │   ├── components/
+│   │   │   │   ├── styles/
+│   │   │   │   │   ├── LoginForm.module.css
+│   │   │   │   │   └── RegisterForm.module.css
+│   │   │   │   ├── LoginForm.tsx
+│   │   │   │   └── RegisterForm.tsx
 │   │   │   ├── hooks/
 │   │   │   ├── api/
 │   │   │   └── types.ts
 │   │   │
 │   │   ├── feed/
 │   │   │   ├── components/
+│   │   │   │   ├── styles/
+│   │   │   │   │   ├── VideoPlayer.module.css
+│   │   │   │   │   └── LikeButton.module.css
+│   │   │   │   ├── VideoPlayer.tsx
+│   │   │   │   └── LikeButton.tsx
 │   │   │   ├── hooks/
 │   │   │   ├── api/
 │   │   │   └── types.ts
 │   │   │
 │   │   ├── profile/
 │   │   │   ├── components/
+│   │   │   │   └── styles/
 │   │   │   └── api/
 │   │   │
 │   │   └── analytics/
@@ -57,6 +73,10 @@ frontend/
 │   │       └── services/
 │   │
 │   ├── components/
+│   │   ├── styles/
+│   │   │   └── BottomNavbar.module.css
+│   │   └── BottomNavbar.tsx
+│   │
 │   ├── hooks/
 │   ├── lib/
 │   ├── types/
@@ -99,16 +119,31 @@ Ejemplos:
 
 **Diferencia entre `assets/` y `public/`:**
 
-- `assets/`: recursos importados desde el código, que Vite puede procesar, optimizar o incluir en el build.
+- `assets/`: recursos importados desde el código, que Vite puede procesar e incluir en el build.
 - `public/`: recursos que se copian directamente al build, conservando sus nombres y rutas relativas.
 
 Los videos de los usuarios no se almacenarán en estas carpetas. Se obtendrán desde el almacenamiento de videos del sistema mediante sus URLs.
+
+### `src/styles/`
+
+Contiene los estilos globales de la aplicación.
+
+- `global.css`: estilos generales, reset CSS, tipografía y configuración del documento.
+- `variables.css`: variables CSS compartidas, como colores, tamaños y espaciados.
+
+Los estilos globales se importan una sola vez desde `main.tsx`.
+
+Ejemplo:
+
+```tsx
+import "./styles/global.css";
+```
 
 ### `src/features/`
 
 Contiene las funcionalidades principales de LoopTok.
 
-Cada feature agrupa los componentes, hooks, servicios y tipos relacionados con su responsabilidad.
+Cada feature agrupa los componentes, hooks, servicios, estilos y tipos relacionados con su responsabilidad.
 
 | Feature | Responsabilidad |
 |---|---|
@@ -120,6 +155,7 @@ Cada feature agrupa los componentes, hooks, servicios y tipos relacionados con s
 Una feature puede contener:
 
 - `components/`: componentes visuales específicos de esa funcionalidad.
+- `components/styles/`: archivos CSS Modules correspondientes a los componentes.
 - `hooks/`: lógica reutilizable basada en hooks de React.
 - `api/`: funciones que realizan peticiones HTTP al backend.
 - `services/`: lógica y operaciones propias de la funcionalidad que no dependen necesariamente de React.
@@ -138,6 +174,8 @@ Ejemplos:
 - Indicadores de carga.
 
 Los componentes específicos de una funcionalidad deben permanecer dentro de su feature.
+
+La subcarpeta `components/styles/` almacena los CSS Modules de los componentes compartidos.
 
 ### `src/hooks/`
 
@@ -164,7 +202,76 @@ Los tipos específicos de una feature deben definirse dentro de esa feature.
 
 Es el punto de entrada de React. Inicializa la aplicación y monta el componente raíz en el DOM.
 
-## 4. Regla para identificar y ubicar funcionalidades
+## 4. Organización de estilos
+
+Se utilizarán **CSS Modules** para los estilos específicos de los componentes y CSS convencional para los estilos globales.
+
+### Estilos globales
+
+Se ubican en `src/styles/`.
+
+Ejemplo de `variables.css`:
+
+```css
+:root {
+  --color-background: #0b0b0b;
+  --color-text: #ffffff;
+  --color-primary: #ff3158;
+  --navbar-height: 60px;
+}
+```
+
+### Estilos de componentes
+
+Cada carpeta `components/` tendrá una subcarpeta `styles/` para organizar los CSS Modules de sus componentes.
+
+Ejemplo:
+
+```text
+components/
+├── styles/
+│   └── LikeButton.module.css
+└── LikeButton.tsx
+```
+
+En `LikeButton.tsx`, los estilos se importan mediante una ruta relativa:
+
+```tsx
+import styles from "./styles/LikeButton.module.css";
+
+function LikeButton() {
+  return (
+    <button className={styles.button}>
+      ❤️
+    </button>
+  );
+}
+```
+
+Y en `LikeButton.module.css`:
+
+```css
+.button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  opacity: 0.8;
+}
+```
+
+Vite procesa los CSS Modules y genera nombres de clases únicos, evitando conflictos entre componentes que utilizan nombres como `.button` o `.container`.
+
+### Regla para ubicar estilos
+
+- **Estilos globales:** `src/styles/`.
+- **Estilos de una feature:** `features/<nombre>/components/styles/`.
+- **Estilos de componentes compartidos:** `src/components/styles/`.
+- **Recursos visuales (imágenes, íconos y fuentes):** `src/assets/`.
+
+## 5. Regla para identificar y ubicar funcionalidades
 
 Para identificar una feature, debemos preguntarnos:
 
@@ -196,12 +303,14 @@ Solo se considera dividirla internamente cuando su tamaño o complejidad dificul
 
 **Principio:** evitar tanto la concentración de responsabilidades no relacionadas como la fragmentación excesiva en carpetas y abstracciones innecesarias.
 
-## 5. Principios de organización
+## 6. Principios de organización
 
 - Organizar el código según las responsabilidades de las funcionalidades.
 - Mantener la lógica específica dentro de su feature.
 - Extraer código compartido cuando exista una necesidad real de reutilización.
 - Separar la presentación de la comunicación con el backend.
+- Mantener los estilos de los componentes dentro de su correspondiente carpeta `styles/`.
+- Utilizar CSS Modules para evitar conflictos entre estilos locales.
 - Evitar que los componentes visuales contengan directamente lógica de infraestructura.
 - Mantener una estructura sencilla que pueda evolucionar conforme crezca el proyecto.
 
